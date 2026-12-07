@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CDNOW Customer Retention Analysis</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<style>
+  :root{--bg:#F3F2F1;--tile:#fff;--ink:#252423;--muted:#605E5C;--line:#E1DFDD}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink)}
+  header{background:#fff;border-bottom:1px solid var(--line);padding:12px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+  h1{font-size:19px;margin:0;font-weight:600}
+  .sub{font-size:12px;color:var(--muted);margin-top:2px;max-width:900px}
+  .slicers{display:flex;gap:10px;flex-wrap:wrap}
+  .slicer{display:flex;flex-direction:column;font-size:11px;color:var(--muted)}
+  select{font:inherit;font-size:13px;color:var(--ink);padding:5px 8px;border:1px solid #C8C6C4;border-radius:2px;background:#fff;min-width:140px}
+  main{padding:14px 20px 24px;display:grid;grid-template-columns:repeat(12,1fr);gap:12px;max-width:1400px;margin:0 auto}
+  .tile{background:var(--tile);border-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:12px 14px;min-width:0}
+  .tile h2{font-size:13px;font-weight:600;margin:0 0 8px}
+  .tile .note{font-size:11px;color:var(--muted);margin-top:6px}
+  .kpi{grid-column:span 2;display:flex;flex-direction:column;justify-content:center}
+  .kpi .v{font-size:28px;font-weight:600;line-height:1.1}
+  .kpi .l{font-size:12px;color:var(--muted);margin-top:4px}
+  .w8{grid-column:span 8}.w4{grid-column:span 4}.w6{grid-column:span 6}.w12{grid-column:span 12}
+  .chart{position:relative;height:250px}
+  .findings{font-size:13px;line-height:1.5;margin:0;padding-left:18px}
+  .findings li{margin-bottom:5px}
+  footer{font-size:11px;color:var(--muted);text-align:center;padding:0 20px 20px}
+  footer a{color:#12239E}
+  @media (max-width:900px){.kpi{grid-column:span 6}.w8,.w4,.w6{grid-column:span 12}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Revenue fell 64% in a month. Is the business dying? Customer retention analysis</h1>
+    <div class="sub">67,591 real orders from 23,570 customers who first bought at online music retailer CDNOW in Jan to Mar 1997, tracked to Jun 1998 (CDNOW dataset, Fader &amp; Hardie, via the lifetimes package). Same-day lines count as one order.</div>
+  </div>
+  <div class="slicers">
+    <label class="slicer">First purchase month<select id="fCohort"></select></label>
+    <label class="slicer">First order value<select id="fBand"></select></label>
+  </div>
+</header>
+<main>
+  <div class="tile kpi"><div class="v" id="kCust">-</div><div class="l">Customers acquired</div></div>
+  <div class="tile kpi"><div class="v" id="kRev">-</div><div class="l">Revenue over 18 months</div></div>
+  <div class="tile kpi"><div class="v" id="kRep">-</div><div class="l">Came back for a 2nd order</div></div>
+  <div class="tile kpi"><div class="v" id="k30">-</div><div class="l">2nd order within 30 days</div></div>
+  <div class="tile kpi"><div class="v" id="kRepRev">-</div><div class="l">Revenue from repeat buyers</div></div>
+  <div class="tile kpi"><div class="v" id="kVal">-</div><div class="l">Avg 18-month value per customer</div></div>
+
+  <div class="tile w8"><h2>Monthly revenue and active customers</h2><div class="chart"><canvas id="cMonth"></canvas></div><div class="note">The drop in April is not customers leaving. New-customer intake stops after March in this dataset, so from April every dollar comes from people who are coming back.</div></div>
+  <div class="tile w4"><h2>Key findings</h2>
+    <ul class="findings">
+      <li><b>The cliff is an acquisition gap, not churn.</b> Revenue fell 64% from Mar to Apr 1997 because first orders stopped. Returning revenue held at $80k to $145k a month through the rest of 1997.</li>
+      <li><b>Half never come back.</b> 51% of customers ordered once. They are only 15% of revenue.</li>
+      <li><b>The first 30 days decide value.</b> 17% ordered again within 30 days. They brought 42% of all revenue, $255 each vs $30 for one-time buyers.</li>
+      <li><b>Value is concentrated.</b> The top 10% of customers drove 51% of revenue.</li>
+      <li><b>Bigger first baskets return more.</b> 58% repeat for $50+ first orders vs 43% under $15.</li>
+    </ul>
+  </div>
+
+  <div class="tile w6"><h2>When did customers place their 2nd order?</h2><div class="chart"><canvas id="cSecond"></canvas></div><div class="note">Bars: share of customers. Line: average 18-month revenue per customer.</div></div>
+  <div class="tile w6"><h2>Repeat rate and value by first order size</h2><div class="chart"><canvas id="cBand"></canvas></div><div class="note">Responds to the first purchase month filter.</div></div>
+
+  <div class="tile w6"><h2>Retention curve: % of customers active, by months since first purchase</h2><div class="chart"><canvas id="cCurve"></canvas></div><div class="note">Month 0 is the first purchase month. After month 2, only about 6 to 13% buy in any given month.</div></div>
+  <div class="tile w6"><h2>Revenue share by customer decile (all customers)</h2><div class="chart"><canvas id="cDecile"></canvas></div><div class="note">Decile 10 = the top 10% of spenders over 18 months.</div></div>
+</main>
+<footer>Built by Rahul, Business Analyst. Data: CDNOW customer transactions 1997-98 (Fader &amp; Hardie), shipped with the open-source lifetimes package. Power BI model files are in the <a href="https://github.com/mail4rahulwork-sketch/cdnow-customer-retention-powerbi">repo</a>.</footer>
+
+<script>
+const C={b1:'#118DFF',b2:'#12239E',o:'#E66C37',r:'#D64550',lb:'#9CCFFF',grid:'#EDEBE9',muted:'#605E5C'};
+Chart.defaults.font.family='"Segoe UI",Roboto,Helvetica,Arial,sans-serif';Chart.defaults.font.size=11;Chart.defaults.color=C.muted;
+Chart.defaults.plugins.legend.labels.boxWidth=10;Chart.defaults.animation=false;
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const ml=s=>MON[+s.slice(5,7)-1]+' '+s.slice(2,4);
+const strip=s=>s.replace(/^\d\. /,'');
+const pct=(a,b)=>b?a/b*100:null;
+async function csv(p){const t=await (await fetch(p)).text();const [h,...rows]=t.trim().split('\n');const k=h.split(',');return rows.map(r=>{const v=r.split(',');const o={};k.forEach((c,i)=>o[c]=isNaN(+v[i])||v[i]===''?v[i]:+v[i]);return o});}
+function group(rows,by,keys){const m=new Map();rows.forEach(r=>{const g=r[by];if(!m.has(g)){const o={key:g};keys.forEach(k=>o[k]=0);m.set(g,o);}const o=m.get(g);keys.forEach(k=>o[k]+=r[k]||0);});return [...m.values()].sort((a,b)=>a.key<b.key?-1:1);}
+const charts={};
+function draw(id,cfg){if(charts[id])charts[id].destroy();charts[id]=new Chart(document.getElementById(id),cfg);}
+const axisPct={min:0,ticks:{callback:v=>v+'%'},grid:{color:C.grid}};
+const usd=v=>'$'+(v>=1e6?(v/1e6).toFixed(2)+'M':v>=1e3?(v/1e3).toFixed(0)+'k':v.toFixed(0));
+
+(async()=>{
+  const [monthly,second,dec]=await Promise.all(['monthly','second_order','deciles'].map(n=>csv('data/'+n+'.csv')));
+  const fill=(id,opts)=>{const s=document.getElementById(id);s.innerHTML=opts.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');s.onchange=render;};
+  fill('fCohort',[['All','All (Jan to Mar 97)'],['1997-01','Jan 1997'],['1997-02','Feb 1997'],['1997-03','Mar 1997']]);
+  fill('fBand',[['All','All order sizes'],...[...new Set(second.map(r=>r.FirstOrder))].sort().map(b=>[b,strip(b)])]);
+  const dt=dec.reduce((s,r)=>s+r.Revenue,0);
+  draw('cDecile',{type:'bar',data:{labels:dec.map(r=>'D'+r.Decile),datasets:[{label:'Share of revenue %',data:dec.map(r=>pct(r.Revenue,dt)),backgroundColor:dec.map(r=>r.Decile===10?C.o:C.b1)}]},
+    options:{maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.parsed.y.toFixed(1)+'% of revenue'}}},scales:{y:axisPct,x:{grid:{display:false}}}}});
+
+  function render(){
+    const c=fCohort.value,b=fBand.value;
+    const okC=r=>c==='All'||r.Cohort===c, okB=r=>b==='All'||r.FirstOrder===b;
+    const s=second.filter(r=>okC(r)&&okB(r)), m=monthly.filter(r=>okC(r)&&okB(r));
+    const cust=s.reduce((a,r)=>a+r.Customers,0), rev=s.reduce((a,r)=>a+r.Revenue,0);
+    const once=s.filter(r=>r.SecondOrder.startsWith('5'));const onceC=once.reduce((a,r)=>a+r.Customers,0),onceR=once.reduce((a,r)=>a+r.Revenue,0);
+    const w30=s.filter(r=>r.SecondOrder.startsWith('1')).reduce((a,r)=>a+r.Customers,0);
+    kCust.textContent=cust.toLocaleString('en-US');kRev.textContent=usd(rev);
+    kRep.textContent=pct(cust-onceC,cust).toFixed(1)+'%';k30.textContent=pct(w30,cust).toFixed(1)+'%';
+    kRepRev.textContent=pct(rev-onceR,rev).toFixed(0)+'%';kVal.textContent='$'+(rev/cust).toFixed(0);
+
+    const mm=group(m,'Month',['Revenue','ActiveCustomers']);
+    draw('cMonth',{data:{labels:mm.map(r=>ml(r.key)),datasets:[
+      {type:'line',label:'Active customers',data:mm.map(r=>r.ActiveCustomers),borderColor:C.o,backgroundColor:C.o,yAxisID:'y2',tension:.3,pointRadius:3},
+      {type:'bar',label:'Revenue',data:mm.map(r=>r.Revenue),backgroundColor:mm.map(r=>r.key<'1997-04'?C.lb:C.b1),yAxisID:'y'}]},
+      options:{maintainAspectRatio:false,scales:{y:{min:0,ticks:{callback:usd},grid:{color:C.grid}},y2:{position:'right',min:0,grid:{display:false}},x:{grid:{display:false}}}}});
+
+    const sg=group(s,'SecondOrder',['Customers','Revenue']);
+    draw('cSecond',{data:{labels:sg.map(r=>strip(r.key)),datasets:[
+      {type:'line',label:'Revenue per customer ($)',data:sg.map(r=>r.Revenue/r.Customers),borderColor:C.o,backgroundColor:C.o,yAxisID:'y2',pointRadius:4},
+      {type:'bar',label:'Share of customers %',data:sg.map(r=>pct(r.Customers,cust)),backgroundColor:sg.map(r=>r.key.startsWith('5')?C.r:C.b1),yAxisID:'y'}]},
+      options:{maintainAspectRatio:false,scales:{y:axisPct,y2:{position:'right',min:0,grid:{display:false},ticks:{callback:v=>'$'+v}},x:{grid:{display:false}}}}});
+
+    const bs=second.filter(okC);const bg=group(bs,'FirstOrder',['Customers','Revenue']);
+    bg.forEach(g=>{g.rep=bs.filter(r=>r.FirstOrder===g.key&&!r.SecondOrder.startsWith('5')).reduce((a,r)=>a+r.Customers,0);});
+    draw('cBand',{data:{labels:bg.map(r=>strip(r.key)),datasets:[
+      {type:'line',label:'Revenue per customer ($)',data:bg.map(r=>r.Revenue/r.Customers),borderColor:C.o,backgroundColor:C.o,yAxisID:'y2',pointRadius:4},
+      {type:'bar',label:'Repeat rate %',data:bg.map(r=>pct(r.rep,r.Customers)),backgroundColor:bg.map(r=>r.key===b?C.o:C.b1),yAxisID:'y'}]},
+      options:{maintainAspectRatio:false,scales:{y:{...axisPct,max:100},y2:{position:'right',min:0,grid:{display:false},ticks:{callback:v=>'$'+v}},x:{grid:{display:false}}}}});
+
+    const cohorts=c==='All'?['1997-01','1997-02','1997-03']:[c];const cols=[C.b2,C.b1,C.o];
+    const idx=(a,b)=>(+b.slice(0,4)-+a.slice(0,4))*12+(+b.slice(5,7)-+a.slice(5,7));
+    draw('cCurve',{type:'line',data:{labels:[...Array(16).keys()].map(i=>'M'+i),datasets:cohorts.map((k,j)=>{
+      const size=second.filter(r=>r.Cohort===k&&okB(r)).reduce((a,r)=>a+r.Customers,0);
+      const g=group(monthly.filter(r=>r.Cohort===k&&okB(r)),'Month',['ActiveCustomers']);
+      const arr=Array(16).fill(null);g.forEach(r=>{const i=idx(k,r.key);if(i<16)arr[i]=pct(r.ActiveCustomers,size);});
+      return {label:ml(k)+' starters',data:arr,borderColor:cols[j%3],backgroundColor:cols[j%3],tension:.3,pointRadius:2};})},
+      options:{maintainAspectRatio:false,scales:{y:{...axisPct,type:'logarithmic',min:4,max:100,ticks:{callback:v=>[5,10,20,50,100].includes(v)?v+'%':''}},x:{grid:{display:false}}}}});
+  }
+  render();
+})();
+</script>
+</body>
+</html>
