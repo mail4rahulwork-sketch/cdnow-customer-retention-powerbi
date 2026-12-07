@@ -1,0 +1,122 @@
+model Model
+	culture: en-US
+
+table Monthly
+	column Cohort
+		dataType: string
+		sourceColumn: Cohort
+	column FirstOrder
+		dataType: string
+		sourceColumn: FirstOrder
+	column Month
+		dataType: string
+		sourceColumn: Month
+	column MonthDate
+		dataType: dateTime
+		formatString: mmm yyyy
+		sourceColumn: MonthDate
+	column ActiveCustomers
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: ActiveCustomers
+	column Orders
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: Orders
+	column Revenue
+		dataType: decimal
+		formatString: \$#,0
+		summarizeBy: sum
+		sourceColumn: Revenue
+	column IsAcquisitionMonth = Monthly[Month] = Monthly[Cohort]
+		dataType: boolean
+
+	measure 'Monthly Revenue' = SUM(Monthly[Revenue])
+		formatString: \$#,0
+		displayFolder: KPIs
+	measure 'Returning Revenue' = CALCULATE([Monthly Revenue], Monthly[IsAcquisitionMonth] = FALSE())
+		formatString: \$#,0
+		displayFolder: KPIs
+	measure 'Active Customers' = SUM(Monthly[ActiveCustomers])
+		formatString: #,0
+		displayFolder: KPIs
+	measure 'Revenue MoM %' =
+			VAR cur = [Monthly Revenue]
+			VAR prev = CALCULATE([Monthly Revenue], DATEADD(Monthly[MonthDate], -1, MONTH))
+			RETURN DIVIDE(cur - prev, prev)
+		formatString: 0.0%
+		displayFolder: KPIs
+
+	partition Monthly = m
+		mode: import
+		source = #"Monthly"
+
+table SecondOrder
+	column Cohort
+		dataType: string
+		sourceColumn: Cohort
+	column FirstOrder
+		dataType: string
+		sourceColumn: FirstOrder
+	column SecondOrder
+		dataType: string
+		sourceColumn: SecondOrder
+	column Customers
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: Customers
+	column Orders
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: Orders
+	column Revenue
+		dataType: decimal
+		formatString: \$#,0
+		summarizeBy: sum
+		sourceColumn: Revenue
+
+	measure Customers = SUM(SecondOrder[Customers])
+		formatString: #,0
+		displayFolder: KPIs
+	measure 'Total Revenue' = SUM(SecondOrder[Revenue])
+		formatString: \$#,0.00,,"M"
+		displayFolder: KPIs
+	measure 'Repeat Rate %' = DIVIDE(CALCULATE([Customers], SecondOrder[SecondOrder] <> "5. Never came back"), [Customers])
+		formatString: 0.0%
+		displayFolder: KPIs
+	measure '30-Day Repeat %' = DIVIDE(CALCULATE([Customers], SecondOrder[SecondOrder] = "1. Within 30 days"), [Customers])
+		formatString: 0.0%
+		displayFolder: KPIs
+	measure 'Revenue from Repeat Buyers %' = DIVIDE(CALCULATE([Total Revenue], SecondOrder[SecondOrder] <> "5. Never came back"), [Total Revenue])
+		formatString: 0%
+		displayFolder: KPIs
+	measure 'Revenue per Customer' = DIVIDE([Total Revenue], [Customers])
+		formatString: \$#,0
+		displayFolder: KPIs
+
+	partition SecondOrder = m
+		mode: import
+		source = #"SecondOrder"
+
+table Deciles
+	column Decile
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Decile
+	column Customers
+		dataType: int64
+		summarizeBy: sum
+		sourceColumn: Customers
+	column Revenue
+		dataType: decimal
+		formatString: \$#,0
+		summarizeBy: sum
+		sourceColumn: Revenue
+
+	measure 'Revenue Share %' = DIVIDE(SUM(Deciles[Revenue]), CALCULATE(SUM(Deciles[Revenue]), ALL(Deciles)))
+		formatString: 0.0%
+		displayFolder: KPIs
+
+	partition Deciles = m
+		mode: import
+		source = #"Deciles"
